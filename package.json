@@ -1,0 +1,23 @@
+{
+  "name": "application-automation-engine",
+  "version": "1.0.0",
+  "description": "Private macOS internship application automation pipeline",
+  "main": "src/backend/server.js",
+  "engines": { "node": ">=20.0.0" },
+  "scripts": {
+    "start":        "node src/backend/server.js",
+    "ingest":       "node src/cloud/ingest_worker.js",
+    "ingest:tier2": "node src/cloud/ingest_tier2.js",
+    "digest":       "node src/cloud/digest_sender.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk":    "^0.36.0",
+    "@supabase/supabase-js": "^2.0.0",
+    "cheerio":              "^1.0.0",
+    "dotenv":               "^16.0.0",
+    "express":              "^4.18.0",
+    "node-cron":            "^3.0.0",
+    "nodemailer":           "^6.9.0",
+    "puppeteer":            "^22.0.0"
+  }
+}

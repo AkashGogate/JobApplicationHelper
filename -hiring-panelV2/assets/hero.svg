@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360">
+<style>
+.t{font:400 64px Georgia,'Times New Roman',serif;fill:#F0EEE6}
+.s{font:400 21px -apple-system,'Segoe UI',Helvetica,Arial,sans-serif;fill:#A8A49A}
+.e{font:600 14px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:3px;fill:#D97757}
+.num{font:600 12px ui-monospace,Menlo,Consolas,monospace;fill:#F0EEE6}
+.spin{animation:spin 14s linear infinite;transform-origin:0 0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ring{stroke-dasharray:8 10;animation:flow 2.4s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-36}}
+.n circle{animation:pulse 3s ease-in-out infinite;animation-delay:inherit}
+.n{animation:none}
+@keyframes pulse{0%,100%{fill:#1F1E1D}8%{fill:#D97757}}
+.glow{animation:breathe 4s ease-in-out infinite}
+@keyframes breathe{0%,100%{opacity:.35}50%{opacity:.8}}
+</style>
+<defs><radialGradient id="g"><stop offset="0" stop-color="#D97757" stop-opacity=".45"/><stop offset="1" stop-color="#D97757" stop-opacity="0"/></radialGradient></defs>
+<rect width="1200" height="360" rx="22" fill="#1F1E1D"/>
+<circle cx="120" cy="180" r="95" fill="url(#g)" class="glow"/>
+<g transform="translate(120,180)"><g class="spin" stroke="#D97757" stroke-width="7" stroke-linecap="round"><line x1="0" y1="0" x2="40.0" y2="0.0"/><line x1="0" y1="0" x2="34.6" y2="20.0"/><line x1="0" y1="0" x2="20.0" y2="34.6"/><line x1="0" y1="0" x2="0.0" y2="40.0"/><line x1="0" y1="0" x2="-20.0" y2="34.6"/><line x1="0" y1="0" x2="-34.6" y2="20.0"/><line x1="0" y1="0" x2="-40.0" y2="0.0"/><line x1="0" y1="0" x2="-34.6" y2="-20.0"/><line x1="0" y1="0" x2="-20.0" y2="-34.6"/><line x1="0" y1="0" x2="-0.0" y2="-40.0"/><line x1="0" y1="0" x2="20.0" y2="-34.6"/><line x1="0" y1="0" x2="34.6" y2="-20.0"/></g></g>
+<text x="210" y="138" class="e">A CLAUDE SKILL · RESUME ITERATION LOOP</text>
+<text x="206" y="210" class="t">/hiring-panel</text>
+<text x="210" y="252" class="s">One role in. One tested, one-page resume out.</text>
+<text x="210" y="282" class="s">Every line true, or it scores zero.</text>
+<circle cx="1000" cy="180" r="105" fill="none" stroke="#D97757" stroke-width="2.5" class="ring"/>
+<circle r="6" fill="#F0EEE6"><animateMotion dur="6s" repeatCount="indefinite" path="M1000,75 a105,105 0 1,1 0,210 a105,105 0 1,1 0,-210"/></circle>
+<g><circle style="animation:pulse 6s ease-in-out 0s infinite" cx="1000.0" cy="75.0" r="17" fill="#1F1E1D" stroke="#D97757" stroke-width="2.5"/><text x="1000.0" y="80.0" text-anchor="middle" class="num">01</text></g><g><circle style="animation:pulse 6s ease-in-out 1s infinite" cx="1090.9" cy="127.5" r="17" fill="#1F1E1D" stroke="#D97757" stroke-width="2.5"/><text x="1090.9" y="132.5" text-anchor="middle" class="num">02</text></g><g><circle style="animation:pulse 6s ease-in-out 2s infinite" cx="1090.9" cy="232.5" r="17" fill="#1F1E1D" stroke="#D97757" stroke-width="2.5"/><text x="1090.9" y="237.5" text-anchor="middle" class="num">03</text></g><g><circle style="animation:pulse 6s ease-in-out 3s infinite" cx="1000.0" cy="285.0" r="17" fill="#1F1E1D" stroke="#D97757" stroke-width="2.5"/><text x="1000.0" y="290.0" text-anchor="middle" class="num">04</text></g><g><circle style="animation:pulse 6s ease-in-out 4s infinite" cx="909.1" cy="232.5" r="17" fill="#1F1E1D" stroke="#D97757" stroke-width="2.5"/><text x="909.1" y="237.5" text-anchor="middle" class="num">05</text></g><g><circle style="animation:pulse 6s ease-in-out 5s infinite" cx="909.1" cy="127.5" r="17" fill="#1F1E1D" stroke="#D97757" stroke-width="2.5"/><text x="909.1" y="132.5" text-anchor="middle" class="num">06</text></g>
+</svg>

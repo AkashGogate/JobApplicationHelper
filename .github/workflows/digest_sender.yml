@@ -1,0 +1,20 @@
+name: Daily Digest
+on:
+  schedule:
+    - cron: '0 13 * * *'   # 13:00 UTC = 8:00 AM CDT
+  workflow_dispatch:
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - run: npm ci
+      - run: node src/cloud/digest_sender.js
+        env:
+          SUPABASE_URL:                    ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY:       ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          DAILY_BUDGET_DOLLAR_CEILING:     '1.50'
+          GMAIL_SMTP_AUTHENTICATION_USER:  ${{ secrets.GMAIL_SMTP_AUTHENTICATION_USER }}
+          GMAIL_SMTP_AUTHENTICATION_PASS:  ${{ secrets.GMAIL_SMTP_AUTHENTICATION_PASS }}

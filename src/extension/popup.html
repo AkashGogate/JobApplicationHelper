@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  :root {
+    --bg: #0f172a; --surface: #1e293b; --border: #334155;
+    --text: #f1f5f9; --muted: #94a3b8;
+    --green: #22c55e; --amber: #f59e0b; --red: #ef4444; --blue: #3b82f6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: system-ui, sans-serif;
+         font-size: 12px; width: 380px; min-height: 200px; }
+  .header { background: var(--surface); padding: 10px 14px;
+             border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; }
+  .header .title { font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--muted); }
+  .header .company { font-size: 13px; font-weight: 600; }
+  /* ── STATE PANELS ────────────────────────────── */
+  .panel { padding: 14px; display: none; }
+  .panel.active { display: block; }
+  /* OFFLINE */
+  #state-offline .msg { color: var(--muted); font-size: 12px; text-align: center; padding: 20px 0; }
+  /* BUDGET */
+  #state-budget .msg { color: var(--amber); font-size: 12px; text-align: center; padding: 20px 0; }
+  /* MISS */
+  #state-miss .msg { color: var(--muted); margin-bottom: 10px; }
+  /* HIT */
+  .tabs { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+  .tab { padding: 6px 12px; cursor: pointer; font-size: 11px; color: var(--muted);
+          border-bottom: 2px solid transparent; }
+  .tab.active { color: var(--text); border-bottom-color: var(--blue); }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+  /* Score */
+  .score-ring { text-align: center; padding: 8px 0 12px; }
+  .score-ring .num { font-size: 36px; font-weight: 700; }
+  .score-ring .label { font-size: 11px; color: var(--muted); }
+  .score-hi { color: var(--green); } .score-md { color: var(--amber); } .score-lo { color: var(--red); }
+  .meta-row { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 11px; }
+  .meta-row .k { color: var(--muted); } .meta-row .v { color: var(--text); font-weight: 600; }
+  /* Gaps */
+  .gap-list { list-style: none; }
+  .gap-list li { padding: 4px 0; border-bottom: 1px solid var(--border); font-size: 11px;
+                  display: flex; gap: 6px; }
+  .gap-list li .bullet { color: var(--red); }
+  /* Compile */
+  #terminal { background: #000; border-radius: 4px; padding: 8px; font-family: monospace;
+               font-size: 11px; height: 110px; overflow-y: auto; margin-bottom: 8px; }
+  #terminal .ok { color: var(--green); } #terminal .err { color: var(--red); }
+  #terminal .info { color: var(--muted); }
+  /* Outreach */
+  .form-row { margin-bottom: 8px; }
+  .form-row label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+  .form-row input, .form-row textarea {
+    width: 100%; background: var(--surface); border: 1px solid var(--border);
+    color: var(--text); padding: 5px 8px; border-radius: 4px; font-size: 11px; }
+  .form-row textarea { resize: vertical; height: 52px; }
+  /* Buttons */
+  .btn { border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer;
+          font-size: 11px; font-weight: 600; }
+  .btn-blue  { background: var(--blue); color: #fff; }
+  .btn-green { background: var(--green); color: #000; }
+  .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--muted); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-row { display: flex; gap: 6px; margin-top: 8px; }
+  /* Status select */
+  .status-select { background: var(--surface); border: 1px solid var(--border);
+                    color: var(--text); padding: 4px 8px; border-radius: 4px; font-size: 11px; }
+  /* Cold email output */
+  #outreach-output { display: none; margin-top: 8px; }
+  #outreach-output pre { background: #000; border-radius: 4px; padding: 8px;
+                          font-size: 10px; white-space: pre-wrap; color: var(--muted);
+                          max-height: 100px; overflow-y: auto; }
+</style>
+</head>
+<body>
+<div class="header">
+  <div>
+    <div class="title">AAE TRACKER</div>
+    <div class="company" id="hdr-company">Detecting...</div>
+  </div>
+  <div style="text-align:right">
+    <div class="title">ROLE</div>
+    <div id="hdr-role" style="font-size:11px;color:var(--muted)"></div>
+  </div>
+</div>
+
+<!-- OFFLINE -->
+<div id="state-offline" class="panel active">
+  <div class="msg">Backend offline. Start server: <code>npm start</code></div>
+</div>
+
+<!-- BUDGET CEILING -->
+<div id="state-budget" class="panel">
+  <div class="msg">Daily budget ceiling reached. Jobs will requeue after midnight UTC.</div>
+</div>
+
+<!-- DB MISS -->
+<div id="state-miss" class="panel">
+  <div class="msg">Job not in tracker. Add manually?</div>
+  <button class="btn btn-blue" id="btn-ingest">Ingest This Job</button>
+  <div id="ingest-status" style="margin-top:8px;font-size:11px;color:var(--muted)"></div>
+</div>
+
+<!-- DB HIT -->
+<div id="state-hit" class="panel">
+  <div class="tabs">
+    <div class="tab active" data-tab="score">ATS Score</div>
+    <div class="tab" data-tab="gaps">Gaps</div>
+    <div class="tab" data-tab="compile">Compile</div>
+    <div class="tab" data-tab="outreach">Outreach</div>
+  </div>
+
+  <!-- Score tab -->
+  <div id="tab-score" class="tab-pane active">
+    <div class="score-ring">
+      <div class="num" id="ats-score">--</div>
+      <div class="label">ATS Baseline Score</div>
+    </div>
+    <div class="meta-row"><span class="k">Track</span><span class="v" id="meta-track"></span></div>
+    <div class="meta-row"><span class="k">Status</span>
+      <select class="status-select" id="status-select">
+        <option>SCRAPED</option><option>REVIEWING</option><option>COMPILED</option>
+        <option>APPLIED</option><option>ARCHIVED</option>
+      </select>
+    </div>
+    <div class="meta-row"><span class="k">Source</span><span class="v" id="meta-source"></span></div>
+    <div class="meta-row"><span class="k">Job URL</span>
+      <a id="meta-url" style="color:var(--blue);font-size:11px" href="#" target="_blank">Open</a>
+    </div>
+  </div>
+
+  <!-- Gaps tab -->
+  <div id="tab-gaps" class="tab-pane">
+    <ul class="gap-list" id="gaps-list">
+      <li><span class="bullet">&#9679;</span> No gap data yet</li>
+    </ul>
+  </div>
+
+  <!-- Compile tab -->
+  <div id="tab-compile" class="tab-pane">
+    <div id="terminal"></div>
+    <div class="btn-row">
+      <button class="btn btn-blue" id="btn-compile">Compile Resume PDF</button>
+      <button class="btn btn-ghost" id="btn-copy-pdf" style="display:none">Copy Path</button>
+    </div>
+  </div>
+
+  <!-- Outreach tab -->
+  <div id="tab-outreach" class="tab-pane">
+    <div class="form-row">
+      <label>Recipient Name</label>
+      <input id="out-name" placeholder="Jane Smith">
+    </div>
+    <div class="form-row">
+      <label>Recipient Title</label>
+      <input id="out-title" placeholder="Engineering Manager">
+    </div>
+    <div class="form-row">
+      <label>Connection Context (optional)</label>
+      <textarea id="out-context" placeholder="Met at SWE conference…"></textarea>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-green" id="btn-outreach">Generate Cold Email</button>
+    </div>
+    <div id="outreach-output">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+        <span style="font-size:11px;color:var(--muted)">Subject</span>
+        <button class="btn btn-ghost" id="btn-copy-subject" style="padding:2px 8px">Copy</button>
+      </div>
+      <pre id="out-subject"></pre>
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px;margin-top:6px">
+        <span style="font-size:11px;color:var(--muted)">Email Draft</span>
+        <button class="btn btn-ghost" id="btn-copy-email" style="padding:2px 8px">Copy</button>
+      </div>
+      <pre id="out-email"></pre>
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px;margin-top:6px">
+        <span style="font-size:11px;color:var(--muted)">LinkedIn Note</span>
+        <button class="btn btn-ghost" id="btn-copy-li" style="padding:2px 8px">Copy</button>
+      </div>
+      <pre id="out-linkedin"></pre>
+    </div>
+  </div>
+</div>
+
+<script src="popup.js"></script>
+</body>
+</html>

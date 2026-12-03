@@ -1,0 +1,32 @@
+name: Ingest Tier-2
+on:
+  schedule:
+    - cron: '0 */2 * * *'
+  workflow_dispatch:
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - name: Cache Puppeteer browser
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/puppeteer
+          key: puppeteer-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - run: node src/cloud/ingest_tier2.js
+        env:
+          SUPABASE_URL:                    ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY:       ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          ANTHROPIC_API_KEY:               ${{ secrets.ANTHROPIC_API_KEY }}
+          DAILY_BUDGET_DOLLAR_CEILING:     '1.50'
+          GMAIL_SMTP_AUTHENTICATION_USER:  ${{ secrets.GMAIL_SMTP_AUTHENTICATION_USER }}
+          GMAIL_SMTP_AUTHENTICATION_PASS:  ${{ secrets.GMAIL_SMTP_AUTHENTICATION_PASS }}
+      - uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: 'chore: update tier2 backoff state'
+          file_pattern: vault/configuration_ledger.json

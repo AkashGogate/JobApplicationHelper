@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "AAE Application Tracker",
+  "version": "1.0.0",
+  "description": "Application Automation Engine — ATS overlay and job tracker",
+  "permissions": ["storage", "scripting", "activeTab", "tabs", "clipboardWrite", "notifications"],
+  "host_permissions": [
+    "http://localhost:3000/*",
+    "*://*.boards.greenhouse.io/*",
+    "*://*.jobs.lever.co/*",
+    "*://*.ashbyhq.com/*",
+    "*://*.myworkdayjobs.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "AAE"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.boards.greenhouse.io/*",
+        "*://*.jobs.lever.co/*",
+        "*://*.ashbyhq.com/*",
+        "*://*.myworkdayjobs.com/*"
+      ],
+      "js": ["spark-md5.min.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

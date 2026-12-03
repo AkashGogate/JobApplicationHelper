@@ -1,0 +1,65 @@
+# ============================================================
+# Personal data / private application history -- never committed.
+# This repo is PUBLIC. Keep the framework/architecture, drop
+# anything that is Akash's own resume content, real third-party
+# names, or application/session history.
+# ============================================================
+
+# OS / editor noise
+.DS_Store
+**/.DS_Store
+node_modules/
+
+# Secrets
+.env
+.env.local
+.env.*.local
+
+# Personal contact info used to fill resume headers (see contact.config.example.json)
+RESUMES/contact.config.json
+
+# Local Claude Code settings (machine-specific, not architecture)
+.claude/settings.local.json
+
+# Session memory / handoff logs (personal narrative, real names, real companies)
+HANDOFF*
+feedback.md
+feedback.original*.md
+.remember/
+RESUMES/.remember/
+RESUMES/HANDOFF*.md
+RESUMES/feedback.md
+RESUMES/.Rhistory
+CLAUDE.original.md
+
+# Per-application work sessions (real postings, real companies)
+job_sessions/
+.hiring-panel/
+
+# The personal vault: master resume, personal data, and every Muse
+# draft (outreach to real recruiters/engineers, real LinkedIn profiles)
+vault/
+
+# Akash's actual tailored resume sources and compiled output --
+# personal history, phone/email, real employers. Only the anonymized
+# EXAMPLE_*.md / EXAMPLE_*.pdf are meant to ship with this repo.
+RESUMES/Gogate_Akash_*.md
+RESUMES/Gogate_Akash_*.pdf
+RESUMES/outputs/
+RESUMES/resumes_combined.txt
+RESUMES/jd/
+RESUMES/RESUMES/
+RESUMES/bio_blurbs.md
+RESUMES/behavioral_prompt.md
+RESUMES/job_search_prompts.md
+
+# hiring-agent: keep the tool (*.py), drop cached personal lookups and logs
+RESUMES/hiring-agent/cache/
+RESUMES/hiring-agent/resume_evaluations.csv
+RESUMES/hiring-agent/panel_findings_log.md
+
+# Personal presentation material referencing a real employer
+Accenture_AI_Showcase_*
+
+# Misc personal/legacy file
+RESUMES/BULLET_FORMAT_SPEC_CANDIDATE.md

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AAE Workspace</title>
+<style>
+  :root {
+    --bg:      #0f172a; --surface: #1e293b; --border: #334155;
+    --text:    #f1f5f9; --muted:   #94a3b8;
+    --green:   #22c55e; --amber:   #f59e0b; --red:    #ef4444; --blue: #3b82f6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: system-ui, sans-serif;
+         font-size: 13px; height: 100vh; display: grid;
+         grid-template-rows: auto auto 1fr auto; }
+  header { background: var(--surface); border-bottom: 1px solid var(--border);
+            padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; }
+  header h1 { font-size: 14px; font-weight: 600; letter-spacing: .05em; }
+  #budget-display { font-size: 12px; color: var(--muted); }
+  #budget-display span { color: var(--text); font-weight: 600; }
+  .filters { background: var(--surface); border-bottom: 1px solid var(--border);
+              padding: 10px 20px; display: flex; gap: 10px; align-items: center; }
+  .filters input, .filters select {
+    background: var(--bg); border: 1px solid var(--border); color: var(--text);
+    padding: 5px 10px; border-radius: 4px; font-size: 12px; }
+  .filters button { background: var(--blue); color: #fff; border: none; padding: 5px 14px;
+                     border-radius: 4px; cursor: pointer; font-size: 12px; }
+  .table-area { overflow-y: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th { background: var(--surface); color: var(--muted); font-size: 11px; text-transform: uppercase;
+        letter-spacing: .05em; padding: 8px 16px; text-align: left; position: sticky; top: 0; }
+  td { padding: 8px 16px; border-bottom: 1px solid var(--border); }
+  tr.data-row:hover td { background: var(--surface); cursor: pointer; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+  .badge-SCRAPED    { background: #1e3a5f; color: #93c5fd; }
+  .badge-REVIEWING  { background: #451a03; color: #fcd34d; }
+  .badge-COMPILED   { background: #14532d; color: #86efac; }
+  .badge-APPLIED    { background: #1a1a2e; color: #a78bfa; }
+  .badge-ARCHIVED   { background: #1c1c1c; color: #6b7280; }
+  .score-hi { color: var(--green); } .score-md { color: var(--amber); } .score-lo { color: var(--red); }
+  .drawer { background: var(--surface); border-top: 1px solid var(--border);
+             height: 260px; display: grid; grid-template-columns: 1fr 1fr; }
+  .drawer-pane { padding: 14px 16px; overflow-y: auto; border-right: 1px solid var(--border); }
+  .drawer-pane:last-child { border-right: none; }
+  .drawer-pane h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .05em;
+                    color: var(--muted); margin-bottom: 8px; }
+  .drawer-pane pre { font-size: 11px; white-space: pre-wrap; color: var(--muted); }
+  #terminal { font-family: monospace; font-size: 11px; color: #94a3b8; }
+  #terminal .ok  { color: var(--green); } #terminal .err { color: var(--red); }
+  #compile-btn { margin-top: 10px; background: var(--blue); color: #fff; border: none;
+                  padding: 6px 14px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+  #compile-btn:disabled { opacity: .5; cursor: not-allowed; }
+  #selected-info { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>AAE — APPLICATION CORE MANAGEMENT DASHBOARD</h1>
+  <div id="budget-display">24HR BALANCE: <span id="spend">loading...</span></div>
+</header>
+
+<div class="filters">
+  <input id="f-company" placeholder="Company..." style="width:160px">
+  <select id="f-track">
+    <option value="">All Tracks</option>
+    <option>SWE</option><option>AI_ML</option><option>COMP_BIO</option><option>HEALTH_TECH</option>
+  </select>
+  <select id="f-status">
+    <option value="">All Statuses</option>
+    <option>SCRAPED</option><option>REVIEWING</option><option>COMPILED</option>
+    <option>APPLIED</option><option>ARCHIVED</option>
+  </select>
+  <button onclick="loadJobs()">Search</button>
+</div>
+
+<div class="table-area">
+  <table>
+    <thead><tr>
+      <th>Company</th><th>Role</th><th>Track</th>
+      <th>ATS</th><th>Source</th><th>Status</th>
+    </tr></thead>
+    <tbody id="job-tbody"></tbody>
+  </table>
+</div>
+
+<div class="drawer">
+  <div class="drawer-pane">
+    <div id="selected-info">Select a row to inspect</div>
+    <h3>Role Description</h3>
+    <pre id="desc-pane">No job selected.</pre>
+  </div>
+  <div class="drawer-pane">
+    <h3>Live AI Terminal Monitor</h3>
+    <div id="terminal"></div>
+    <button id="compile-btn" disabled onclick="triggerCompile()">RUN HEADLESS PUPPETEER COMPILE</button>
+  </div>
+</div>
+
+<script>
+  let selectedJobId = null;
+
+  async function loadBudget() {
+    const r = await fetch('/api/budget').then(r => r.json());
+    document.getElementById('spend').textContent =
+      `$${r.daily_spend_usd.toFixed(4)} / $${r.ceiling_usd}`;
+  }
+
+  async function loadJobs() {
+    const company = document.getElementById('f-company').value;
+    const track   = document.getElementById('f-track').value;
+    const status  = document.getElementById('f-status').value;
+    const params  = new URLSearchParams();
+    if (company) params.set('company', company);
+    if (track)   params.set('track', track);
+    if (status)  params.set('status', status);
+    const { jobs } = await fetch(`/api/jobs?${params}`).then(r => r.json());
+    const tbody = document.getElementById('job-tbody');
+    tbody.innerHTML = jobs.map(j => `
+      <tr class="data-row" onclick="selectJob('${j.id}', '${escHtml(j.company_clean)}', '${escHtml(j.role_clean)}')">
+        <td>${escHtml(j.company_clean)}</td>
+        <td>${escHtml(j.role_clean)}</td>
+        <td>${j.track_focus ?? '—'}</td>
+        <td class="${
+          j.ats_baseline_score >= 80 ? 'score-hi' :
+          j.ats_baseline_score >= 60 ? 'score-md' : 'score-lo'
+        }">${j.ats_baseline_score}%</td>
+        <td style="font-size:11px;color:var(--muted)">${escHtml(j.source_origin)}</td>
+        <td><span class="badge badge-${j.current_status}">${j.current_status}</span></td>
+      </tr>`).join('');
+  }
+
+  async function selectJob(id, company, role) {
+    selectedJobId = id;
+    document.getElementById('selected-info').textContent = `Active: ${company} — ${role}`;
+    document.getElementById('compile-btn').disabled = false;
+    await fetch(`/api/jobs/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ current_status: 'REVIEWING' }) });
+    const { jobs } = await fetch(`/api/jobs?status=REVIEWING`).then(r => r.json());
+    const job = jobs.find(j => j.id === id);
+    // Fetch full row for description
+    const allJobs = await fetch(`/api/jobs`).then(r => r.json());
+    document.getElementById('desc-pane').textContent = 'Description loading... (fetch full row in extension popup for full text)';
+    loadJobs();
+  }
+
+  async function triggerCompile() {
+    if (!selectedJobId) return;
+    const btn = document.getElementById('compile-btn');
+    const term = document.getElementById('terminal');
+    btn.disabled = true;
+    term.innerHTML = '';
+    const addLine = (text, cls = '') => {
+      term.innerHTML += `<div class="${cls}">&gt; ${text}</div>`;
+      term.scrollTop = term.scrollHeight;
+    };
+    try {
+      const res = await fetch('/api/compile', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ job_id: selectedJobId }),
+      });
+      const reader  = res.body.getReader();
+      const decoder = new TextDecoder();
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        decoder.decode(value).split('\n\n').filter(Boolean).forEach(chunk => {
+          if (!chunk.startsWith('data:')) return;
+          const ev = JSON.parse(chunk.slice(5).trim());
+          if (ev.status === 'error') addLine(ev.message, 'err');
+          else if (ev.phase === 'complete') {
+            addLine(`PDF ready: ${ev.filename}`, 'ok');
+            loadJobs();
+          } else addLine(ev.message);
+        });
+      }
+    } catch (err) {
+      addLine(err.message, 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function escHtml(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  loadBudget();
+  loadJobs();
+  setInterval(loadBudget, 60000);
+</script>
+</body>
+</html>
